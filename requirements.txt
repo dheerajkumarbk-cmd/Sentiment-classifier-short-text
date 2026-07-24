@@ -1,0 +1,8 @@
+pandas
+scikit-learn
+Flask
+joblib
+pytest
+matplotlib
+seaborn
+waitress

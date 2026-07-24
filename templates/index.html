@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Classifier | AI Analysis</title>
+    <meta name="description" content="A lightweight, fast, and completely offline sentiment classifier for short texts.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="background-effects">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+    </div>
+    
+    <main class="container">
+        <header>
+            <h1>Sentiment Analysis</h1>
+            <p>Enter a short text below to classify its sentiment as Positive, Negative, or Neutral.</p>
+        </header>
+
+        <section class="classifier-card">
+            <div class="input-group">
+                <textarea id="text-input" placeholder="Type a sentence, tweet, or review here..." rows="4"></textarea>
+            </div>
+            
+            <button id="classify-btn" class="primary-btn">
+                <span>Classify Text</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
+            
+            <div id="loading" class="hidden">
+                <div class="spinner"></div>
+                <p>Analyzing sentiment...</p>
+            </div>
+
+            <div id="result-container" class="result-container hidden">
+                <div class="result-header">
+                    <h2>Result</h2>
+                    <span id="predicted-label" class="badge"></span>
+                </div>
+                
+                <div class="confidence-section">
+                    <p class="confidence-text">Confidence: <span id="confidence-value"></span></p>
+                </div>
+                
+                <div class="probabilities-container">
+                    <h3>Class Probabilities</h3>
+                    
+                    <div class="prob-bar-group">
+                        <div class="prob-label">Positive</div>
+                        <div class="progress-track">
+                            <div id="bar-positive" class="progress-fill positive"></div>
+                        </div>
+                        <div id="val-positive" class="prob-value">0%</div>
+                    </div>
+                    
+                    <div class="prob-bar-group">
+                        <div class="prob-label">Neutral</div>
+                        <div class="progress-track">
+                            <div id="bar-neutral" class="progress-fill neutral"></div>
+                        </div>
+                        <div id="val-neutral" class="prob-value">0%</div>
+                    </div>
+                    
+                    <div class="prob-bar-group">
+                        <div class="prob-label">Negative</div>
+                        <div class="progress-track">
+                            <div id="bar-negative" class="progress-fill negative"></div>
+                        </div>
+                        <div id="val-negative" class="prob-value">0%</div>
+                    </div>
+                </div>
+            </div>
+            <div id="error-message" class="error-message hidden"></div>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('classify-btn');
+            const input = document.getElementById('text-input');
+            const loading = document.getElementById('loading');
+            const resultContainer = document.getElementById('result-container');
+            const errorMessage = document.getElementById('error-message');
+            
+            btn.addEventListener('click', async () => {
+                const text = input.value.trim();
+                if (!text) {
+                    showError("Please enter some text to analyze.");
+                    return;
+                }
+                
+                hideError();
+                hideResult();
+                showLoading();
+                
+                try {
+                    const response = await fetch('/api/predict', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ text })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (!response.ok) {
+                        throw new Error(data.error || "Failed to classify text");
+                    }
+                    
+                    displayResult(data);
+                } catch (err) {
+                    showError(err.message);
+                } finally {
+                    hideLoading();
+                }
+            });
+            
+            function showLoading() { loading.classList.remove('hidden'); }
+            function hideLoading() { loading.classList.add('hidden'); }
+            
+            function showError(msg) {
+                errorMessage.textContent = msg;
+                errorMessage.classList.remove('hidden');
+            }
+            function hideError() {
+                errorMessage.classList.add('hidden');
+            }
+            function hideResult() {
+                resultContainer.classList.add('hidden');
+            }
+            
+            function displayResult(data) {
+                const { label, confidence, probabilities } = data;
+                
+                const labelEl = document.getElementById('predicted-label');
+                labelEl.textContent = label.toUpperCase();
+                labelEl.className = 'badge badge-' + label;
+                
+                document.getElementById('confidence-value').textContent = (confidence * 100).toFixed(1) + '%';
+                
+                // Update bars
+                const classes = ['positive', 'neutral', 'negative'];
+                classes.forEach(cls => {
+                    const prob = (probabilities[cls] || 0) * 100;
+                    document.getElementById('bar-' + cls).style.width = prob + '%';
+                    document.getElementById('val-' + cls).textContent = prob.toFixed(1) + '%';
+                });
+                
+                resultContainer.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

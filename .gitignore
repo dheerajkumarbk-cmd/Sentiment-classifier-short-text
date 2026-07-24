@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+predictions.csv
+model.joblib
+confusion_matrix.png
